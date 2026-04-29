@@ -3,7 +3,10 @@ param(
     [string]$Config = "Release",
     [string]$QtBinDir = "",
     [string]$OutputRoot = ".\dist",
+    [string]$DeployCacheRoot = ".\.deploy-cache",
     [string]$Version = "1.0.0",
+    [switch]$NoDeployCache,
+    [switch]$SkipQtDeploy,
     [switch]$CreateInstaller,
     [string]$InnoCompiler = "ISCC.exe"
 )
@@ -29,7 +32,18 @@ function Ensure-Dir {
     }
 }
 
-$root = (Get-Location).Path
+function Copy-DirFast {
+    param(
+        [string]$Source,
+        [string]$Destination
+    )
+    Ensure-Dir $Destination
+    $null = robocopy $Source $Destination /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
+    if ($LASTEXITCODE -gt 7) {
+        throw "robocopy failed with code $LASTEXITCODE (source: $Source, destination: $Destination)"
+    }
+}
+
 $resolvedBuild = Resolve-Path $BuildDir
 $exePath = Join-Path $resolvedBuild.Path $Config
 $exePath = Join-Path $exePath "InkFlow.exe"
@@ -40,7 +54,10 @@ if (-not (Test-Path $exePath)) {
     throw "InkFlow.exe not found. Build Release first."
 }
 
-$windeployqt = Resolve-ExePath -PreferredPath (Join-Path $QtBinDir "windeployqt.exe") -CmdName "windeployqt.exe"
+$windeployqt = $null
+if (-not $SkipQtDeploy) {
+    $windeployqt = Resolve-ExePath -PreferredPath (Join-Path $QtBinDir "windeployqt.exe") -CmdName "windeployqt.exe"
+}
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $releaseRoot = Join-Path $OutputRoot "InkFlow-$Version-$stamp"
@@ -53,6 +70,21 @@ Ensure-Dir $appDir
 Ensure-Dir $logsDir
 Ensure-Dir $updatesDir
 
+$cacheHit = $false
+$cacheDir = $null
+if (-not $NoDeployCache -and -not $SkipQtDeploy) {
+    Ensure-Dir $DeployCacheRoot
+    $exeHash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash
+    $cacheKey = "$exeHash-$Config"
+    $cacheDir = Join-Path $DeployCacheRoot $cacheKey
+    $cacheReadyFlag = Join-Path $cacheDir ".cache-ready"
+    if (Test-Path $cacheReadyFlag) {
+        Copy-DirFast -Source $cacheDir -Destination $appDir
+        $cacheHit = $true
+        Write-Host "Deploy cache hit: reused Qt runtime from $cacheDir"
+    }
+}
+
 Copy-Item $exePath (Join-Path $appDir "InkFlow.exe") -Force
 if (Test-Path ".\translations") {
     Copy-Item ".\translations" (Join-Path $appDir "translations") -Recurse -Force
@@ -61,9 +93,25 @@ if (Test-Path ".\updates\update.json") {
     Copy-Item ".\updates\update.json" (Join-Path $updatesDir "update.json") -Force
 }
 
-& $windeployqt --release --compiler-runtime --dir $appDir (Join-Path $appDir "InkFlow.exe")
-if ($LASTEXITCODE -ne 0) {
-    throw "windeployqt failed with code $LASTEXITCODE"
+if (-not $SkipQtDeploy -and -not $cacheHit) {
+    & $windeployqt --release --compiler-runtime --dir $appDir (Join-Path $appDir "InkFlow.exe")
+    if ($LASTEXITCODE -ne 0) {
+        throw "windeployqt failed with code $LASTEXITCODE"
+    }
+
+    if (-not $NoDeployCache) {
+        if (Test-Path $cacheDir) {
+            Remove-Item -Path $cacheDir -Recurse -Force
+        }
+        Ensure-Dir $cacheDir
+        Copy-DirFast -Source $appDir -Destination $cacheDir
+        New-Item -Path (Join-Path $cacheDir ".cache-ready") -ItemType File -Force | Out-Null
+        Write-Host "Deploy cache updated: $cacheDir"
+    }
+}
+
+if ($SkipQtDeploy) {
+    Write-Host "SkipQtDeploy enabled: skipped Qt runtime deployment."
 }
 
 $manifest = @{

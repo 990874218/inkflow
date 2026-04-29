@@ -16,6 +16,10 @@
 
 namespace {
 QString defaultManifestUrl() {
+    return QStringLiteral("https://raw.githubusercontent.com/990874218/inkflow/main/updates/update.json");
+}
+
+QString localManifestUrl() {
     const QString local = QCoreApplication::applicationDirPath() + QStringLiteral("/updates/update.json");
     return QUrl::fromLocalFile(local).toString();
 }
@@ -80,6 +84,31 @@ void UpdateManager::checkForUpdates(bool silentIfLatest) {
     QNetworkRequest req(manifestUrl);
     auto *reply = m_net->get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, silentIfLatest] {
+        if (reply->error() != QNetworkReply::NoError) {
+            // Fallback to local update metadata when GitHub is unreachable.
+            const QUrl fallback(localManifestUrl());
+            if (fallback.isLocalFile()) {
+                QFile f(fallback.toLocalFile());
+                if (f.open(QIODevice::ReadOnly)) {
+                    const QByteArray payload = f.readAll();
+                    QJsonParseError err;
+                    const QJsonDocument doc = QJsonDocument::fromJson(payload, &err);
+                    if (err.error == QJsonParseError::NoError && doc.isObject()) {
+                        const QJsonObject root = doc.object();
+                        const QString remoteVersion = root.value(QStringLiteral("version")).toString().trimmed();
+                        const QString packageUrl = root.value(QStringLiteral("url")).toString().trimmed();
+                        const QString sha = root.value(QStringLiteral("sha256")).toString().trimmed();
+                        const QString notes = root.value(QStringLiteral("notes")).toString().trimmed();
+                        const QString current = QCoreApplication::applicationVersion().trimmed();
+                        if (isNewerVersion(current, remoteVersion) && !packageUrl.isEmpty() && !sha.isEmpty()) {
+                            downloadPackage(packageUrl, sha, remoteVersion, notes);
+                            reply->deleteLater();
+                            return;
+                        }
+                    }
+                }
+            }
+        }
         handleManifestReply(reply, silentIfLatest);
     });
 }

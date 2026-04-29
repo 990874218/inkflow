@@ -31,10 +31,35 @@ bool TaskDatabase::open() {
         return false;
     }
 
+    if (!configureConnectionPragmas()) {
+        return false;
+    }
+
     if (!ensureSchema()) {
         return false;
     }
 
+    return true;
+}
+
+bool TaskDatabase::configureConnectionPragmas() {
+    QSqlQuery q(m_db);
+    if (!q.exec(QStringLiteral("PRAGMA journal_mode=WAL"))) {
+        m_lastError = q.lastError();
+        return false;
+    }
+    if (!q.exec(QStringLiteral("PRAGMA synchronous=NORMAL"))) {
+        m_lastError = q.lastError();
+        return false;
+    }
+    if (!q.exec(QStringLiteral("PRAGMA temp_store=MEMORY"))) {
+        m_lastError = q.lastError();
+        return false;
+    }
+    if (!q.exec(QStringLiteral("PRAGMA foreign_keys=ON"))) {
+        m_lastError = q.lastError();
+        return false;
+    }
     return true;
 }
 
@@ -320,6 +345,25 @@ WHERE completed = 1
         out.push_back(std::move(t));
     }
     return out;
+}
+
+bool TaskDatabase::countTaskStats(int &total, int &pending) const {
+    total = 0;
+    pending = 0;
+    if (!m_db.isOpen()) {
+        return false;
+    }
+    QSqlQuery q(m_db);
+    if (!q.exec(QStringLiteral("SELECT COUNT(*), COALESCE(SUM(CASE WHEN completed = 0 THEN 1 ELSE 0 END), 0) FROM tasks"))) {
+        m_lastError = q.lastError();
+        return false;
+    }
+    if (!q.next()) {
+        return true;
+    }
+    total = q.value(0).toInt();
+    pending = q.value(1).toInt();
+    return true;
 }
 
 int TaskDatabase::countTasks() const {

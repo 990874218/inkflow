@@ -35,6 +35,7 @@ public:
 
     QList<Task> fetchAllTasks() const;
     QList<Task> fetchCompletedTasks() const;
+    bool countTaskStats(int &total, int &pending) const;
     int countTasks() const;
     int countPendingTasks() const;
     QList<Task> fetchTasksPage(int offset, int limit, SortMode sortMode) const;
@@ -60,6 +61,7 @@ private:
     bool ensureSchema();
     bool ensureIndexes();
     bool migrateToLatestSchema();
+    bool configureConnectionPragmas();
     int schemaVersion() const;
     bool setSchemaVersion(int version);
     bool addColumnIfMissing(const QString &table, const QString &column, const QString &definition);

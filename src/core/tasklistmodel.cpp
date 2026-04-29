@@ -25,8 +25,6 @@ void TaskListModel::reloadFromDatabase() {
         return;
     }
 
-    m_totalCount = m_db->countTasks();
-    m_pendingCount = m_db->countPendingTasks();
     m_pagingEnabled = (m_sortMode != SortMode::Manual);
 
     beginResetModel();
@@ -36,11 +34,23 @@ void TaskListModel::reloadFromDatabase() {
         m_tasks = m_db->fetchAllTasks();
         sortInternal();
         m_loadedCount = m_tasks.size();
+        m_totalCount = m_loadedCount;
+        int pending = 0;
+        for (const auto &t : m_tasks) {
+            if (!t.completed) {
+                ++pending;
+            }
+        }
+        m_pendingCount = pending;
         endResetModel();
         emit statsChanged();
         return;
     }
 
+    if (!m_db->countTaskStats(m_totalCount, m_pendingCount)) {
+        m_totalCount = 0;
+        m_pendingCount = 0;
+    }
     const int firstPageLimit = qMin(m_fetchLimit, m_totalCount);
     m_tasks = m_db->fetchTasksPage(0, firstPageLimit, static_cast<TaskDatabase::SortMode>(m_sortMode));
     m_loadedCount = m_tasks.size();
@@ -264,15 +274,20 @@ QVariant TaskListModel::data(const QModelIndex &index, int role) const {
             return t.completed ? Qt::Checked : Qt::Unchecked;
         case Qt::ForegroundRole:
             if (t.completed) {
-                return QBrush(QColor(0x88, 0x80, 0x78));
+                static const QBrush kCompletedBrush(QColor(0x88, 0x80, 0x78));
+                return kCompletedBrush;
             }
             return {};
         case Qt::FontRole: {
-            QFont f;
             if (t.completed) {
-                f.setStrikeOut(true);
+                static const QFont kCompletedFont = [] {
+                    QFont f;
+                    f.setStrikeOut(true);
+                    return f;
+                }();
+                return kCompletedFont;
             }
-            return f;
+            return QVariant();
         }
         case TaskIdRole:
             return t.id;

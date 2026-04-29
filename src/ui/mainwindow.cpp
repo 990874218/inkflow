@@ -348,7 +348,11 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
             m_listView->setCurrentIndex(m_proxy->index(0, 0));
         }
     });
-    connect(m_searchEdit, &QLineEdit::textChanged, m_proxy, &TaskFilterProxy::setKeyword);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, [this] {
+        if (m_searchDebounceTimer) {
+            m_searchDebounceTimer->start();
+        }
+    });
     connect(m_listFilter, &QComboBox::currentTextChanged, m_proxy, &TaskFilterProxy::setListFilter);
     connect(m_priorityFilter, &QComboBox::currentIndexChanged, this, [this](int idx) {
         m_proxy->setPriorityFilter(idx - 1);
@@ -488,8 +492,12 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
     m_edgeHideTimer->start();
 
     m_bgAnimTimer = new QTimer(this);
-    m_bgAnimTimer->setInterval(60);
+    m_bgAnimTimer->setInterval(100);
+    m_bgAnimTimer->setTimerType(Qt::CoarseTimer);
     connect(m_bgAnimTimer, &QTimer::timeout, this, [this] {
+        if (!isVisible()) {
+            return;
+        }
         m_bgPhase += 0.015;
         if (m_bgPhase > 1000.0) {
             m_bgPhase = 0.0;
@@ -497,6 +505,16 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
         update();
     });
     m_bgAnimTimer->start();
+
+    m_searchDebounceTimer = new QTimer(this);
+    m_searchDebounceTimer->setSingleShot(true);
+    m_searchDebounceTimer->setInterval(150);
+    m_searchDebounceTimer->setTimerType(Qt::CoarseTimer);
+    connect(m_searchDebounceTimer, &QTimer::timeout, this, [this] {
+        if (m_proxy && m_searchEdit) {
+            m_proxy->setKeyword(m_searchEdit->text());
+        }
+    });
 
     m_focus = new FocusManager(m_db, m_tray, this);
     connect(m_focus, &FocusManager::stateChanged, this, [this](bool running, int secondsLeft) {
@@ -577,7 +595,9 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event) {
 }
 
 void MainWindow::refreshStats() {
-    m_dateHeader->setCounts(m_model->totalCount(), m_model->pendingCount(), m_model->totalCount() - m_model->pendingCount());
+    const int total = m_model->totalCount();
+    const int pending = m_model->pendingCount();
+    m_dateHeader->setCounts(total, pending, total - pending);
 }
 
 void MainWindow::resizeEvent(QResizeEvent *event) {
@@ -707,6 +727,9 @@ void MainWindow::clearCompletedTasks() {
         return;
     }
     m_undo->push(new ClearCompletedCommand(m_model));
+    if (m_sound) {
+        m_sound->playDelete();
+    }
 }
 
 void MainWindow::toggleSelectedCompleted() {

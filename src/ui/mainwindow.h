@@ -108,6 +108,7 @@ private:
     ParticleOverlay *m_particleOverlay = nullptr;
     QTimer *m_edgeHideTimer = nullptr;
     QTimer *m_bgAnimTimer = nullptr;
+    QTimer *m_searchDebounceTimer = nullptr;
     qreal m_bgPhase = 0.0;
     bool m_themeInkActive = false;
     qreal m_themeInkProgress = 0.0;

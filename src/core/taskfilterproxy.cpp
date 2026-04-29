@@ -45,30 +45,48 @@ void TaskFilterProxy::setCompletionFilter(CompletionFilter filter) {
 }
 
 bool TaskFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const {
+    if (!sourceModel()) {
+        return false;
+    }
     const QModelIndex idx = sourceModel()->index(sourceRow, 0, sourceParent);
-    const QString title = idx.data(Qt::DisplayRole).toString();
-    const QString desc = idx.data(TaskListModel::DescriptionRole).toString();
-    const QString list = idx.data(TaskListModel::ListNameRole).toString();
-    const int priority = idx.data(TaskListModel::PriorityRole).toInt();
-    const bool completed = idx.data(TaskListModel::CompletedRole).toBool();
+    if (!idx.isValid()) {
+        return false;
+    }
 
-    if (!m_keyword.isEmpty() &&
-        !title.contains(m_keyword, Qt::CaseInsensitive) &&
-        !desc.contains(m_keyword, Qt::CaseInsensitive)) {
-        return false;
+    if (!m_keyword.isEmpty()) {
+        const QString title = idx.data(Qt::DisplayRole).toString();
+        if (!title.contains(m_keyword, Qt::CaseInsensitive)) {
+            const QString desc = idx.data(TaskListModel::DescriptionRole).toString();
+            if (!desc.contains(m_keyword, Qt::CaseInsensitive)) {
+                return false;
+            }
+        }
     }
-    if (!m_listFilter.isEmpty() && m_listFilter != QStringLiteral("全部") && list != m_listFilter) {
-        return false;
+
+    if (!m_listFilter.isEmpty() && m_listFilter != QStringLiteral("全部")) {
+        const QString list = idx.data(TaskListModel::ListNameRole).toString();
+        if (list != m_listFilter) {
+            return false;
+        }
     }
-    if (m_priorityFilter >= 0 && priority != m_priorityFilter) {
-        return false;
+
+    if (m_priorityFilter >= 0) {
+        const int priority = idx.data(TaskListModel::PriorityRole).toInt();
+        if (priority != m_priorityFilter) {
+            return false;
+        }
     }
-    if (m_completionFilter == CompletionFilter::PendingOnly && completed) {
-        return false;
+
+    if (m_completionFilter != CompletionFilter::All) {
+        const bool completed = idx.data(TaskListModel::CompletedRole).toBool();
+        if (m_completionFilter == CompletionFilter::PendingOnly && completed) {
+            return false;
+        }
+        if (m_completionFilter == CompletionFilter::CompletedOnly && !completed) {
+            return false;
+        }
     }
-    if (m_completionFilter == CompletionFilter::CompletedOnly && !completed) {
-        return false;
-    }
+
     return true;
 }
 
