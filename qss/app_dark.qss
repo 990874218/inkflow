@@ -1,0 +1,36 @@
+QWidget#PaperCard {
+  background: rgba(37, 37, 64, 255);
+  border-radius: 18px;
+  border: 1px solid rgba(76, 76, 106, 220);
+}
+
+QWidget#FoldEditPanel, QWidget#BambooSidebar, QWidget#StatsPanel {
+  background: rgba(26, 26, 46, 240);
+  border: 1px solid rgba(76, 76, 106, 180);
+  border-radius: 12px;
+}
+
+QWidget#FoldEditPanel {
+  background: rgb(20, 20, 34);
+  border: 1px solid rgba(110, 110, 145, 230);
+}
+
+QWidget, QLabel, QCheckBox, QPushButton, QToolButton {
+  color: #D4C5B9;
+  background: #1A1A2E;
+}
+
+QLineEdit, QComboBox, QListView {
+  background: rgba(42, 42, 62, 255);
+  border: 1px solid rgba(76, 76, 106, 180);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #D4C5B9;
+}
+
+QPushButton, QToolButton, QCheckBox {
+  background: rgba(50, 50, 78, 240);
+  border: 1px solid rgba(76, 76, 106, 210);
+  border-radius: 8px;
+  padding: 6px 12px;
+}

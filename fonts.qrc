@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>fonts/LXGWWenKai-Light.ttf</file>
+        <file>fonts/SourceHanSerifSC-Regular.otf</file>
+    </qresource>
+</RCC>

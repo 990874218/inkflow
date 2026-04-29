@@ -1,0 +1,116 @@
+/* v0.3 基础主题：宣纸底色 + 克制的墨色控件 */
+
+QWidget#PaperCard {
+  background: rgba(245, 239, 230, 235); /* #F5EFE6 */
+  border-radius: 18px;
+}
+
+QWidget#DateHeader QLabel#DateBig {
+  color: #3C322A;
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+QWidget#DateHeader QLabel#DateSub {
+  color: #6B5F55;
+  font-size: 12px;
+}
+
+QWidget#DateHeader QLabel#DateStats {
+  color: #3C322A;
+  font-size: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(224, 213, 197, 200); /* #E0D5C5 */
+}
+
+QLineEdit {
+  background: rgba(253, 248, 240, 230);
+  border: 1px solid rgba(224, 213, 197, 200);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: #3C322A;
+}
+
+QLineEdit:focus {
+  border: 1px solid rgba(199, 145, 74, 220); /* #C7914A */
+}
+
+QPushButton {
+  background: rgba(240, 229, 216, 230); /* #F0E5D8 */
+  border: 1px solid rgba(224, 213, 197, 200);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #3C322A;
+}
+
+QPushButton:hover {
+  background: rgba(244, 236, 226, 240);
+}
+
+QPushButton:pressed {
+  background: rgba(232, 221, 206, 240);
+}
+
+QListView {
+  background: transparent;
+  border: 1px solid rgba(224, 213, 197, 150);
+  border-radius: 12px;
+  padding: 6px;
+  outline: none;
+}
+
+QListView::item {
+  padding: 10px 8px;
+  border-radius: 10px;
+}
+
+QListView::item:hover {
+  background: rgba(240, 229, 216, 180);
+}
+
+QListView::item:selected {
+  background: rgba(240, 229, 216, 230);
+}
+
+/* v0.4 InkAddBar */
+QWidget#InkAddBar {
+  border: 1px dashed rgba(224, 213, 197, 220);
+  border-radius: 14px;
+  background: rgba(253, 248, 240, 160);
+  min-height: 44px;
+}
+
+QWidget#InkAddBar:hover {
+  background: rgba(253, 248, 240, 200);
+}
+
+QLabel#InkAddHint {
+  color: rgba(60, 50, 42, 170);
+  font-size: 12px;
+  letter-spacing: 2px;
+  padding: 10px 12px;
+}
+
+QWidget#InkAddEditorWrap {
+  background: transparent;
+}
+
+QLineEdit#InkAddEdit {
+  background: rgba(253, 248, 240, 220);
+  border: 1px solid rgba(224, 213, 197, 220);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+QToolButton#InkAddSubmit {
+  background: rgba(240, 229, 216, 230);
+  border: 1px solid rgba(224, 213, 197, 220);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #3C322A;
+}
+
+QToolButton#InkAddSubmit:hover {
+  background: rgba(244, 236, 226, 240);
+}
+

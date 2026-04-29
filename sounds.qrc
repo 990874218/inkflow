@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file>sounds/add.wav</file>
+        <file>sounds/complete.wav</file>
+        <file>sounds/delete.wav</file>
+    </qresource>
+</RCC>
