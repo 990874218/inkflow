@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "url": "https://example.com/InkFlow-1.0.0.zip",
-  "sha256": "REPLACE_WITH_REAL_SHA256",
-  "notes": "InkFlow v1.0.0 release"
+  "url": "https://github.com/990874218/inkflow/releases/download/v1.0.0/inkflow.zip",
+  "sha256": "81769965d010058031dc597c07810b7f01f2e1f05649badc21c54db6e8c3e281",
+  "notes": "偏国风的待办"
 }
